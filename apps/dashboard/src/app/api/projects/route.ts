@@ -15,7 +15,7 @@ export async function GET() {
       ORDER BY p.created_at`,
     [user.id]
   );
-  return NextResponse.json({ projects: rows });
+  return NextResponse.json({ projects: rows, user: { email: user.email } });
 }
 
 const CreateSchema = z.object({

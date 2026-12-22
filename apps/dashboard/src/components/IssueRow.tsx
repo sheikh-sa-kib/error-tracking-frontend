@@ -40,11 +40,11 @@ const LEVEL_BAR_WIDTH: Record<string, number> = {
 };
 
 const LEVEL_COLORS: Record<string, string> = {
-  debug: '#6E7F8D',
-  info: '#4EA3C7',
-  warning: '#D9A23A',
-  error: '#E2604A',
-  fatal: '#C93A78',
+  debug: '#877D9E',
+  info: '#67C7E8',
+  warning: '#EDB54A',
+  error: '#FF7A66',
+  fatal: '#F0579B',
 };
 
 export function IssueRow({ issue, isSelected, onSelect, onClick }: IssueRowProps) {
@@ -54,9 +54,9 @@ export function IssueRow({ issue, isSelected, onSelect, onClick }: IssueRowProps
 
   const barWidth = LEVEL_BAR_WIDTH[issue.level] || 4;
   const barColor = isResolved
-    ? '#3FA98A'
+    ? '#4FCB9E'
     : isIgnored
-    ? '#55657A'
+    ? '#5D5374'
     : LEVEL_COLORS[issue.level] || LEVEL_COLORS['error']!;
 
   const opacity = isResolved ? 0.55 : isIgnored ? 0.4 : 1.0;
@@ -68,17 +68,17 @@ export function IssueRow({ issue, isSelected, onSelect, onClick }: IssueRowProps
         height: '76px',
         display: 'flex',
         alignItems: 'center',
-        borderBottom: '1px solid #2A3746', // --color-graticule
+        borderBottom: '1px solid #2F2740', // --color-graticule
         position: 'relative',
         cursor: 'pointer',
         opacity,
-        backgroundColor: isSelected ? '#222D3B' : 'transparent',
-        outline: isSelected ? '1px inset #5B8CFF' : 'none',
+        backgroundColor: isSelected ? '#2A2237' : 'transparent',
+        outline: isSelected ? '1px inset #A78BFA' : 'none',
         transition: 'background-color 0.15s ease',
       }}
       onMouseEnter={(e) => {
         if (!isSelected) {
-          e.currentTarget.style.backgroundColor = '#1B2430'; // --color-panel
+          e.currentTarget.style.backgroundColor = '#1F1929'; // --color-panel
         }
       }}
       onMouseLeave={(e) => {
@@ -108,7 +108,7 @@ export function IssueRow({ issue, isSelected, onSelect, onClick }: IssueRowProps
               left: 0,
               right: 0,
               height: '3px',
-              backgroundColor: '#E8EDF2',
+              backgroundColor: '#F3EFFA',
             }}
           />
         )}
@@ -133,7 +133,7 @@ export function IssueRow({ issue, isSelected, onSelect, onClick }: IssueRowProps
             onSelect?.(issue.id);
           }}
           onClick={(e) => e.stopPropagation()}
-          style={{ cursor: 'pointer', accentColor: '#5B8CFF' }}
+          style={{ cursor: 'pointer', accentColor: '#A78BFA' }}
         />
 
         {/* 24px Glyph */}
@@ -148,7 +148,7 @@ export function IssueRow({ issue, isSelected, onSelect, onClick }: IssueRowProps
               gap: '8px',
               fontSize: '14px',
               fontWeight: 500,
-              color: '#E8EDF2',
+              color: '#F3EFFA',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -160,8 +160,8 @@ export function IssueRow({ issue, isSelected, onSelect, onClick }: IssueRowProps
                 style={{
                   fontSize: '10px',
                   fontWeight: 600,
-                  backgroundColor: '#E2604A',
-                  color: '#131A24',
+                  backgroundColor: '#FF7A66',
+                  color: '#17121F',
                   padding: '1px 5px',
                   borderRadius: '2px',
                   textTransform: 'uppercase',
@@ -175,8 +175,8 @@ export function IssueRow({ issue, isSelected, onSelect, onClick }: IssueRowProps
                 style={{
                   fontSize: '10px',
                   fontWeight: 600,
-                  backgroundColor: '#3FA98A',
-                  color: '#131A24',
+                  backgroundColor: '#4FCB9E',
+                  color: '#17121F',
                   padding: '1px 5px',
                   borderRadius: '2px',
                   textTransform: 'uppercase',
@@ -190,8 +190,8 @@ export function IssueRow({ issue, isSelected, onSelect, onClick }: IssueRowProps
                 style={{
                   fontSize: '10px',
                   fontWeight: 600,
-                  backgroundColor: '#55657A',
-                  color: '#E8EDF2',
+                  backgroundColor: '#5D5374',
+                  color: '#F3EFFA',
                   padding: '1px 5px',
                   borderRadius: '2px',
                   textTransform: 'uppercase',
@@ -208,29 +208,29 @@ export function IssueRow({ issue, isSelected, onSelect, onClick }: IssueRowProps
               alignItems: 'center',
               gap: '8px',
               fontSize: '12px',
-              color: '#9FB0C0',
+              color: '#B5ABC9',
               fontFamily: 'var(--font-mono)',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
             }}
           >
-            <span style={{ color: '#E8EDF2' }}>{issue.culprit}</span>
-            <span style={{ color: '#2A3746' }}>·</span>
+            <span style={{ color: '#F3EFFA' }}>{issue.culprit}</span>
+            <span style={{ color: '#2F2740' }}>·</span>
             {issue.last_release && (
               <>
-                <span style={{ color: '#64788C' }}>{issue.last_release}</span>
-                <span style={{ color: '#2A3746' }}>·</span>
+                <span style={{ color: '#877D9E' }}>{issue.last_release}</span>
+                <span style={{ color: '#2F2740' }}>·</span>
               </>
             )}
-            <span style={{ color: '#64788C' }}>
+            <span style={{ color: '#877D9E' }}>
               last seen {formatRelativeTime(issue.last_seen)}
             </span>
           </div>
         </div>
 
         {/* 24-bar Heartbeat Sparkline */}
-        <div style={{ display: 'flex', alignItems: 'center', marginLeft: 'auto' }}>
+        <div className="row-spark" style={{ display: 'flex', alignItems: 'center', marginLeft: 'auto' }}>
           <Heartbeat
             buckets={issue.hourly_buckets}
             level={issue.level}
@@ -249,13 +249,13 @@ export function IssueRow({ issue, isSelected, onSelect, onClick }: IssueRowProps
             fontSize: '13px',
           }}
         >
-          <div style={{ color: '#E8EDF2', fontWeight: 600 }}>
+          <div style={{ color: '#F3EFFA', fontWeight: 600 }}>
             {Number(issue.times_seen).toLocaleString()}
-            <span style={{ color: '#64788C', fontSize: '11px', marginLeft: '4px' }}>events</span>
+            <span style={{ color: '#877D9E', fontSize: '11px', marginLeft: '4px' }}>events</span>
           </div>
-          <div style={{ color: '#9FB0C0', fontSize: '11px' }}>
+          <div style={{ color: '#B5ABC9', fontSize: '11px' }}>
             {Number(issue.users_affected).toLocaleString()}
-            <span style={{ color: '#64788C', fontSize: '10px', marginLeft: '4px' }}>users</span>
+            <span style={{ color: '#877D9E', fontSize: '10px', marginLeft: '4px' }}>users</span>
           </div>
         </div>
       </div>

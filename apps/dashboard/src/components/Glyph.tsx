@@ -13,11 +13,11 @@ interface GlyphProps {
 }
 
 const LEVEL_COLORS: Record<string, string> = {
-  debug: '#6E7F8D',
-  info: '#4EA3C7',
-  warning: '#D9A23A',
-  error: '#E2604A',
-  fatal: '#C93A78',
+  debug: '#877D9E',
+  info: '#67C7E8',
+  warning: '#EDB54A',
+  error: '#FF7A66',
+  fatal: '#F0579B',
 };
 
 function generateGrid(hash: string): boolean[][] {
@@ -50,7 +50,7 @@ export const Glyph = memo(function Glyph({
 }: GlyphProps) {
   const grid = React.useMemo(() => generateGrid(hash), [hash]);
   const fillColor = LEVEL_COLORS[level] || LEVEL_COLORS['error']!;
-  const emptyColor = '#2A3746'; // --color-graticule
+  const emptyColor = '#2F2740'; // --color-graticule
 
   const cellSize = 10;
   const gap = 2;

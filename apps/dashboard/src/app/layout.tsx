@@ -1,13 +1,13 @@
 import './globals.css';
 import type { Metadata } from 'next';
-import { InstrumentStrip } from '@/components/InstrumentStrip';
+import { Manrope, JetBrains_Mono } from 'next/font/google';
+
+const sans = Manrope({ subsets: ['latin'], variable: '--font-manrope', display: 'swap' });
+const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Fingerprint | Error Tracking Platform',
+  title: 'Fingerprint | Error tracking',
   description: 'Catch every crash, group duplicates, send one alert.',
-  icons: {
-    icon: '/favicon.ico',
-  },
 };
 
 export default function RootLayout({
@@ -16,12 +16,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
       <body>
-        <InstrumentStrip />
         <main>{children}</main>
       </body>
     </html>

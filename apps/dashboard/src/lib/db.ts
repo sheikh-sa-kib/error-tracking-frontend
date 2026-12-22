@@ -18,6 +18,9 @@ export const pool =
     max: 15,
   });
 
+// An idle connection the database drops (Neon suspends) must not crash the process
+if (!globalForDb.pgPool) pool.on('error', (err) => console.error('idle database connection lost', err.message));
+
 if (process.env.NODE_ENV !== 'production') {
   globalForDb.pgPool = pool;
 }

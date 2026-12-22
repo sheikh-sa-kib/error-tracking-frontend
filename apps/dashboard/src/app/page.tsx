@@ -8,12 +8,15 @@
 // - Issue detail inspection modal
 
 import React, { useState, useEffect, useTransition } from 'react';
+import { useProject } from '@/lib/use-project';
 import { Navbar } from '@/components/Navbar';
 import { IssueRow, type IssueItem } from '@/components/IssueRow';
 import { IssueDetailModal } from '@/components/IssueDetailModal';
+import { NewProjectForm } from '@/components/NewProjectForm';
+import { TestErrorButton } from '@/components/TestErrorButton';
 
 export default function IssueStreamPage() {
-  const [project, setProject] = useState('acme-web');
+  const [project, setProject] = useProject();
   const [statusFilter, setStatusFilter] = useState<'unresolved' | 'regressed' | 'resolved' | 'ignored' | 'all'>('unresolved');
   const [levelFilter, setLevelFilter] = useState<string>('all');
   const [envFilter, setEnvFilter] = useState<string>('all');
@@ -24,6 +27,7 @@ export default function IssueStreamPage() {
   const [, startTransition] = useTransition();
 
   const fetchIssues = async () => {
+    if (!project) return;
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -82,9 +86,17 @@ export default function IssueStreamPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#131A24', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '100vh', backgroundColor: '#17121F', display: 'flex', flexDirection: 'column' }}>
       <Navbar currentProject={project} onProjectChange={setProject} />
 
+      {project === null ? (
+        <div style={{ maxWidth: '640px', width: '100%', margin: '0 auto', padding: '32px 16px' }}>
+          <h1 style={{ fontSize: '22px', marginBottom: '8px' }}>Create your first project</h1>
+          <p style={{ color: '#B5ABC9', marginBottom: '24px' }}>A project is one app you want to watch for errors. It gets its own key.</p>
+          <NewProjectForm onCreated={setProject} />
+        </div>
+      ) : (
+      <>
       {/* Main Container */}
       <div style={{ maxWidth: '1440px', width: '100%', margin: '0 auto', padding: '20px' }}>
         {/* Filter Bar */}
@@ -102,8 +114,10 @@ export default function IssueStreamPage() {
           <div
             style={{
               display: 'inline-flex',
-              backgroundColor: '#1B2430',
-              border: '1px solid #2A3746',
+              maxWidth: '100%',
+              overflowX: 'auto',
+              backgroundColor: '#1F1929',
+              border: '1px solid #2F2740',
               borderRadius: '4px',
               padding: '2px',
             }}
@@ -125,8 +139,8 @@ export default function IssueStreamPage() {
                   borderRadius: '3px',
                   fontSize: '13px',
                   fontWeight: statusFilter === tab.val ? 600 : 400,
-                  color: statusFilter === tab.val ? '#E8EDF2' : '#9FB0C0',
-                  backgroundColor: statusFilter === tab.val ? '#222D3B' : 'transparent',
+                  color: statusFilter === tab.val ? '#F3EFFA' : '#B5ABC9',
+                  backgroundColor: statusFilter === tab.val ? '#2A2237' : 'transparent',
                   transition: 'background-color 0.1s',
                 }}
               >
@@ -136,16 +150,16 @@ export default function IssueStreamPage() {
           </div>
 
           {/* Search & Level Filter */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', maxWidth: '100%' }}>
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                backgroundColor: '#0E141B',
-                border: '1px solid #35455A',
+                backgroundColor: '#100C16',
+                border: '1px solid #453A5C',
                 borderRadius: '4px',
                 padding: '4px 10px',
-                width: '280px',
+                flex: '1 1 200px',
               }}
             >
               <input
@@ -156,7 +170,7 @@ export default function IssueStreamPage() {
                 style={{
                   width: '100%',
                   fontSize: '13px',
-                  color: '#E8EDF2',
+                  color: '#F3EFFA',
                   backgroundColor: 'transparent',
                 }}
               />
@@ -167,12 +181,12 @@ export default function IssueStreamPage() {
               value={levelFilter}
               onChange={(e) => setLevelFilter(e.target.value)}
               style={{
-                backgroundColor: '#1B2430',
-                border: '1px solid #35455A',
+                backgroundColor: '#1F1929',
+                border: '1px solid #453A5C',
                 borderRadius: '4px',
                 padding: '6px 10px',
                 fontSize: '13px',
-                color: '#E8EDF2',
+                color: '#F3EFFA',
                 cursor: 'pointer',
               }}
             >
@@ -189,12 +203,12 @@ export default function IssueStreamPage() {
               value={envFilter}
               onChange={(e) => setEnvFilter(e.target.value)}
               style={{
-                backgroundColor: '#1B2430',
-                border: '1px solid #35455A',
+                backgroundColor: '#1F1929',
+                border: '1px solid #453A5C',
                 borderRadius: '4px',
                 padding: '6px 10px',
                 fontSize: '13px',
-                color: '#E8EDF2',
+                color: '#F3EFFA',
                 cursor: 'pointer',
               }}
             >
@@ -209,8 +223,8 @@ export default function IssueStreamPage() {
         {/* Issue Stream List */}
         <div
           style={{
-            backgroundColor: '#131A24',
-            border: '1px solid #2A3746',
+            backgroundColor: '#17121F',
+            border: '1px solid #2F2740',
             borderRadius: '6px',
             overflow: 'hidden',
           }}
@@ -220,7 +234,7 @@ export default function IssueStreamPage() {
               style={{
                 padding: '60px',
                 textAlign: 'center',
-                color: '#9FB0C0',
+                color: '#B5ABC9',
                 fontSize: '14px',
                 fontFamily: 'var(--font-mono)',
               }}
@@ -232,11 +246,12 @@ export default function IssueStreamPage() {
               style={{
                 padding: '60px',
                 textAlign: 'center',
-                color: '#64788C',
+                color: '#877D9E',
                 fontSize: '14px',
               }}
             >
-              No issues matching current filter.
+              <p style={{ marginBottom: '16px' }}>No issues match this filter.</p>
+              <TestErrorButton project={project} onSent={fetchIssues} />
             </div>
           ) : (
             issues.map((iss) => (
@@ -249,6 +264,9 @@ export default function IssueStreamPage() {
           )}
         </div>
       </div>
+
+      </>
+      )}
 
       {/* Issue Detail Modal */}
       {selectedIssue && (

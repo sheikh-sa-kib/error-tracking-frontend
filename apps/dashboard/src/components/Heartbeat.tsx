@@ -17,11 +17,11 @@ interface HeartbeatProps {
 }
 
 const LEVEL_COLORS: Record<string, string> = {
-  debug: '#6E7F8D',
-  info: '#4EA3C7',
-  warning: '#D9A23A',
-  error: '#E2604A',
-  fatal: '#C93A78',
+  debug: '#877D9E',
+  info: '#67C7E8',
+  warning: '#EDB54A',
+  error: '#FF7A66',
+  fatal: '#F0579B',
 };
 
 export const Heartbeat = memo(function Heartbeat({
@@ -80,7 +80,7 @@ export const Heartbeat = memo(function Heartbeat({
           left: 0,
           right: 0,
           height: '1px',
-          backgroundColor: '#2A3746', // --color-graticule
+          backgroundColor: '#2F2740', // --color-graticule
           zIndex: 1,
         }}
       />
@@ -140,14 +140,14 @@ export const Heartbeat = memo(function Heartbeat({
             position: 'absolute',
             bottom: `${height + 4}px`,
             left: `${Math.min(Math.max(hoveredIndex * 4 - 20, 0), totalWidth - 60)}px`,
-            backgroundColor: '#0E141B',
-            border: '1px solid #35455A',
+            backgroundColor: '#100C16',
+            border: '1px solid #453A5C',
             borderRadius: '3px',
             padding: '2px 6px',
             fontSize: '11px',
             fontFamily: 'var(--font-mono)',
             whiteSpace: 'nowrap',
-            color: '#E8EDF2',
+            color: '#F3EFFA',
             pointerEvents: 'none',
             zIndex: 10,
             boxShadow: '0 4px 12px rgba(0,0,0,0.5)',

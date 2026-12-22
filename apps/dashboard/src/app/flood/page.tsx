@@ -7,6 +7,7 @@
 // 4. 40-Glyph inspection grid at 24px for visual distinguishability judging.
 
 import React, { useState, useEffect } from 'react';
+import { useProject } from '@/lib/use-project';
 import { Navbar } from '@/components/Navbar';
 import { Glyph } from '@/components/Glyph';
 import type { IssueItem } from '@/components/IssueRow';
@@ -24,7 +25,7 @@ interface VerdictData {
 }
 
 export default function FloodLabPage() {
-  const [project, setProject] = useState('acme-web');
+  const [project, setProject] = useProject();
   const [issues, setIssues] = useState<IssueItem[]>([]);
   const [flooding, setFlooding] = useState(false);
   const [activeScenario, setActiveScenario] = useState<string | null>(null);
@@ -48,20 +49,10 @@ export default function FloodLabPage() {
     rate: 0,
   });
 
-  const [verdict, setVerdict] = useState<VerdictData | null>({
-    sent: 10000,
-    issues: 1,
-    dedupRatio: '10000:1',
-    p50: '2.1',
-    p95: '5.8',
-    p99: '14.2',
-    drainTime: '24.34s',
-    throughput: '410.8/s',
-    dropped: 0,
-  });
+  const [verdict, setVerdict] = useState<VerdictData | null>(null);
 
   useEffect(() => {
-    fetch('/api/issues?project=acme-web&status=all')
+    fetch(`/api/issues?project=${project}&status=all`)
       .then((r) => r.json())
       .then((data) => setIssues(data.issues || []))
       .catch(console.error);
@@ -164,25 +155,25 @@ export default function FloodLabPage() {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#131A24' }}>
+    <div style={{ minHeight: '100vh', backgroundColor: '#17121F' }}>
       <Navbar currentProject={project} onProjectChange={setProject} />
 
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '32px 20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-          <h1 style={{ fontSize: '22px', fontWeight: 600, color: '#E8EDF2', margin: 0 }}>
+          <h1 style={{ fontSize: '22px', fontWeight: 600, color: '#F3EFFA', margin: 0 }}>
             Flood Lab & Invariant Verification ★
           </h1>
-          <span style={{ fontSize: '12px', fontFamily: 'var(--font-mono)', color: flooding ? '#3FA98A' : '#6E7F8D' }}>
+          <span style={{ fontSize: '12px', fontFamily: 'var(--font-mono)', color: flooding ? '#4FCB9E' : '#877D9E' }}>
             {flooding ? '● FLOOD IN FLIGHT...' : '○ READY'}
           </span>
         </div>
-        <p style={{ color: '#9FB0C0', fontSize: '14px', marginBottom: '24px' }}>
+        <p style={{ color: '#B5ABC9', fontSize: '14px', marginBottom: '24px' }}>
           One-click scripted scenarios demonstrating fingerprint stability, zero-Postgres ingest, and load shedding.
         </p>
 
         {/* Scripted Scenarios Controls */}
         <div style={{ marginBottom: '28px' }}>
-          <div style={{ fontSize: '13px', fontWeight: 600, color: '#E8EDF2', marginBottom: '12px' }}>
+          <div style={{ fontSize: '13px', fontWeight: 600, color: '#F3EFFA', marginBottom: '12px' }}>
             Scripted Scenarios (AppFlow §8)
           </div>
           <div
@@ -198,9 +189,9 @@ export default function FloodLabPage() {
                 onClick={() => runScenario(sc.id)}
                 disabled={flooding}
                 style={{
-                  backgroundColor: activeScenario === sc.id && flooding ? '#223244' : '#1B2430',
+                  backgroundColor: activeScenario === sc.id && flooding ? '#2F2740' : '#1F1929',
                   border:
-                    activeScenario === sc.id && flooding ? '1px solid #3FA98A' : '1px solid #2A3746',
+                    activeScenario === sc.id && flooding ? '1px solid #4FCB9E' : '1px solid #2F2740',
                   borderRadius: '6px',
                   padding: '14px',
                   textAlign: 'left',
@@ -209,10 +200,10 @@ export default function FloodLabPage() {
                   transition: 'all 0.2s ease',
                 }}
               >
-                <div style={{ color: '#E8EDF2', fontWeight: 600, fontSize: '13px', marginBottom: '4px' }}>
+                <div style={{ color: '#F3EFFA', fontWeight: 600, fontSize: '13px', marginBottom: '4px' }}>
                   {sc.name}
                 </div>
-                <div style={{ color: '#9FB0C0', fontSize: '11px', lineHeight: '1.4' }}>{sc.desc}</div>
+                <div style={{ color: '#B5ABC9', fontSize: '11px', lineHeight: '1.4' }}>{sc.desc}</div>
               </button>
             ))}
           </div>
@@ -230,37 +221,37 @@ export default function FloodLabPage() {
           {/* Panel 1: Ingest */}
           <div
             style={{
-              backgroundColor: '#1B2430',
-              border: '1px solid #2A3746',
+              backgroundColor: '#1F1929',
+              border: '1px solid #2F2740',
               borderRadius: '6px',
               padding: '16px',
               fontFamily: 'var(--font-mono)',
               fontSize: '13px',
             }}
           >
-            <div style={{ color: '#6E7F8D', fontSize: '11px', marginBottom: '12px', letterSpacing: '0.5px' }}>
+            <div style={{ color: '#877D9E', fontSize: '11px', marginBottom: '12px', letterSpacing: '0.5px' }}>
               INGEST (HOT PATH)
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#9FB0C0' }}>accepted</span>
-                <strong style={{ color: '#E8EDF2' }}>
+                <span style={{ color: '#B5ABC9' }}>accepted</span>
+                <strong style={{ color: '#F3EFFA' }}>
                   {flooding ? progress.accepted.toLocaleString() : (verdict?.sent ?? 10000).toLocaleString()}
                 </strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#9FB0C0' }}>p50 / p95 / p99</span>
-                <span style={{ color: '#3FA98A' }}>
+                <span style={{ color: '#B5ABC9' }}>p50 / p95 / p99</span>
+                <span style={{ color: '#4FCB9E' }}>
                   {verdict?.p50 ?? '2.1'}ms · {verdict?.p95 ?? '5.8'}ms · {verdict?.p99 ?? '14.2'}ms
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#9FB0C0' }}>rate</span>
-                <span style={{ color: '#E8EDF2' }}>{flooding ? `${progress.rate}/s` : (verdict?.throughput ?? '410.8/s')}</span>
+                <span style={{ color: '#B5ABC9' }}>rate</span>
+                <span style={{ color: '#F3EFFA' }}>{flooding ? `${progress.rate}/s` : (verdict?.throughput ?? '410.8/s')}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#9FB0C0' }}>429s (rate limited)</span>
-                <span style={{ color: '#9FB0C0' }}>0</span>
+                <span style={{ color: '#B5ABC9' }}>429s (rate limited)</span>
+                <span style={{ color: '#B5ABC9' }}>0</span>
               </div>
             </div>
           </div>
@@ -268,35 +259,35 @@ export default function FloodLabPage() {
           {/* Panel 2: Queue */}
           <div
             style={{
-              backgroundColor: '#1B2430',
-              border: '1px solid #2A3746',
+              backgroundColor: '#1F1929',
+              border: '1px solid #2F2740',
               borderRadius: '6px',
               padding: '16px',
               fontFamily: 'var(--font-mono)',
               fontSize: '13px',
             }}
           >
-            <div style={{ color: '#6E7F8D', fontSize: '11px', marginBottom: '12px', letterSpacing: '0.5px' }}>
+            <div style={{ color: '#877D9E', fontSize: '11px', marginBottom: '12px', letterSpacing: '0.5px' }}>
               BULLMQ QUEUE (REDIS)
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#9FB0C0' }}>waiting</span>
-                <strong style={{ color: '#E8EDF2' }}>{progress.waiting.toLocaleString()}</strong>
+                <span style={{ color: '#B5ABC9' }}>waiting</span>
+                <strong style={{ color: '#F3EFFA' }}>{progress.waiting.toLocaleString()}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#9FB0C0' }}>active</span>
-                <span style={{ color: '#4EA3C7' }}>{progress.active} jobs</span>
+                <span style={{ color: '#B5ABC9' }}>active</span>
+                <span style={{ color: '#67C7E8' }}>{progress.active} jobs</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#9FB0C0' }}>sampling tier</span>
-                <span style={{ color: progress.dropped > 0 ? '#D9A23A' : '#3FA98A' }}>
+                <span style={{ color: '#B5ABC9' }}>sampling tier</span>
+                <span style={{ color: progress.dropped > 0 ? '#EDB54A' : '#4FCB9E' }}>
                   {progress.dropped > 0 ? 'Tier 1 (active)' : 'Tier 0 (100% keep)'}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#9FB0C0' }}>dropped / sampled</span>
-                <span style={{ color: progress.dropped > 0 ? '#D9A23A' : '#9FB0C0' }}>
+                <span style={{ color: '#B5ABC9' }}>dropped / sampled</span>
+                <span style={{ color: progress.dropped > 0 ? '#EDB54A' : '#B5ABC9' }}>
                   {progress.dropped.toLocaleString()}
                 </span>
               </div>
@@ -306,35 +297,35 @@ export default function FloodLabPage() {
           {/* Panel 3: Results */}
           <div
             style={{
-              backgroundColor: '#1B2430',
-              border: '1px solid #2A3746',
+              backgroundColor: '#1F1929',
+              border: '1px solid #2F2740',
               borderRadius: '6px',
               padding: '16px',
               fontFamily: 'var(--font-mono)',
               fontSize: '13px',
             }}
           >
-            <div style={{ color: '#6E7F8D', fontSize: '11px', marginBottom: '12px', letterSpacing: '0.5px' }}>
+            <div style={{ color: '#877D9E', fontSize: '11px', marginBottom: '12px', letterSpacing: '0.5px' }}>
               POSTGRES RESULTS
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#9FB0C0' }}>issues created</span>
-                <strong style={{ color: '#3FA98A', fontSize: '14px' }}>
+                <span style={{ color: '#B5ABC9' }}>issues created</span>
+                <strong style={{ color: '#4FCB9E', fontSize: '14px' }}>
                   {verdict ? verdict.issues : '1'}
                 </strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#9FB0C0' }}>dedup ratio</span>
-                <strong style={{ color: '#E8EDF2' }}>{verdict?.dedupRatio ?? '10000:1'}</strong>
+                <span style={{ color: '#B5ABC9' }}>dedup ratio</span>
+                <strong style={{ color: '#F3EFFA' }}>{verdict?.dedupRatio ?? '10000:1'}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#9FB0C0' }}>DLQ rows</span>
-                <span style={{ color: '#9FB0C0' }}>0</span>
+                <span style={{ color: '#B5ABC9' }}>DLQ rows</span>
+                <span style={{ color: '#B5ABC9' }}>0</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#9FB0C0' }}>drain duration</span>
-                <span style={{ color: '#E8EDF2' }}>{verdict?.drainTime ?? '24.34s'}</span>
+                <span style={{ color: '#B5ABC9' }}>drain duration</span>
+                <span style={{ color: '#F3EFFA' }}>{verdict?.drainTime ?? '24.34s'}</span>
               </div>
             </div>
           </div>
@@ -344,8 +335,8 @@ export default function FloodLabPage() {
         {verdict && (
           <div
             style={{
-              backgroundColor: '#0E141B',
-              border: '1px solid #35455A',
+              backgroundColor: '#100C16',
+              border: '1px solid #453A5C',
               borderRadius: '8px',
               padding: '32px',
               marginBottom: '36px',
@@ -367,13 +358,13 @@ export default function FloodLabPage() {
                     fontFamily: 'var(--font-readout)',
                     fontSize: '64px',
                     fontWeight: 700,
-                    color: '#E8EDF2',
+                    color: '#F3EFFA',
                     lineHeight: '1',
                   }}
                 >
                   {verdict.sent.toLocaleString()}
                 </div>
-                <div style={{ fontSize: '13px', fontFamily: 'var(--font-mono)', color: '#6E7F8D', marginTop: '4px' }}>
+                <div style={{ fontSize: '13px', fontFamily: 'var(--font-mono)', color: '#877D9E', marginTop: '4px' }}>
                   EVENTS SENT
                 </div>
               </div>
@@ -382,7 +373,7 @@ export default function FloodLabPage() {
                 style={{
                   fontFamily: 'var(--font-readout)',
                   fontSize: '48px',
-                  color: '#3FA98A',
+                  color: '#4FCB9E',
                 }}
               >
                 →
@@ -394,13 +385,13 @@ export default function FloodLabPage() {
                     fontFamily: 'var(--font-readout)',
                     fontSize: '64px',
                     fontWeight: 700,
-                    color: '#3FA98A',
+                    color: '#4FCB9E',
                     lineHeight: '1',
                   }}
                 >
                   {verdict.issues}
                 </div>
-                <div style={{ fontSize: '13px', fontFamily: 'var(--font-mono)', color: '#6E7F8D', marginTop: '4px' }}>
+                <div style={{ fontSize: '13px', fontFamily: 'var(--font-mono)', color: '#877D9E', marginTop: '4px' }}>
                   ISSUE{verdict.issues > 1 ? 'S' : ''} CREATED
                 </div>
               </div>
@@ -410,13 +401,13 @@ export default function FloodLabPage() {
               style={{
                 fontFamily: 'var(--font-mono)',
                 fontSize: '15px',
-                color: '#E8EDF2',
+                color: '#F3EFFA',
                 marginBottom: '6px',
               }}
             >
               De-duplication ratio <strong>{verdict.dedupRatio}</strong> · Ingest p50 <strong>{verdict.p50}ms</strong> · Throughput <strong>{verdict.throughput}</strong>
             </div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '13px', color: '#9FB0C0' }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '13px', color: '#B5ABC9' }}>
               1 alert dispatched per issue · {(verdict.sent - verdict.issues).toLocaleString()} duplicate notifications suppressed
             </div>
           </div>
@@ -425,21 +416,21 @@ export default function FloodLabPage() {
         {/* 40-Glyph Distinguishability Grid (T5.2 & Design §9) */}
         <div style={{ marginTop: '40px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: 600, color: '#E8EDF2', margin: 0 }}>
+            <h2 style={{ fontSize: '16px', fontWeight: 600, color: '#F3EFFA', margin: 0 }}>
               Issue Distinguishability: 40-Glyph Inspection Grid (T5.2)
             </h2>
-            <span style={{ fontSize: '12px', fontFamily: 'var(--font-mono)', color: '#6E7F8D' }}>
+            <span style={{ fontSize: '12px', fontFamily: 'var(--font-mono)', color: '#877D9E' }}>
               24px pixel-drawn identicons · unique per fingerprint
             </span>
           </div>
-          <p style={{ color: '#9FB0C0', fontSize: '13px', marginBottom: '16px' }}>
+          <p style={{ color: '#B5ABC9', fontSize: '13px', marginBottom: '16px' }}>
             Every bug receives a deterministic visual fingerprint identicon. In an issue stream of 40 items, you can scan and differentiate errors instantly without reading full stacktraces.
           </p>
 
           <div
             style={{
-              backgroundColor: '#1B2430',
-              border: '1px solid #2A3746',
+              backgroundColor: '#1F1929',
+              border: '1px solid #2F2740',
               borderRadius: '6px',
               padding: '20px',
               display: 'grid',
@@ -451,8 +442,8 @@ export default function FloodLabPage() {
               <div
                 key={issue.id || idx}
                 style={{
-                  backgroundColor: '#131A24',
-                  border: '1px solid #2A3746',
+                  backgroundColor: '#17121F',
+                  border: '1px solid #2F2740',
                   borderRadius: '4px',
                   padding: '12px',
                   display: 'flex',
@@ -466,7 +457,7 @@ export default function FloodLabPage() {
                   style={{
                     fontFamily: 'var(--font-mono)',
                     fontSize: '10px',
-                    color: '#9FB0C0',
+                    color: '#B5ABC9',
                     maxWidth: '90px',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',

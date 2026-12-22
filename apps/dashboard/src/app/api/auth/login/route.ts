@@ -8,7 +8,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
   }
 
-  const user = await authenticate(email, password);
+  const user = await authenticate(email.trim().toLowerCase(), password);
   if (!user) {
     return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
   }

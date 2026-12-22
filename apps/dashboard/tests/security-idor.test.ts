@@ -5,6 +5,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import pg from 'pg';
 import { createSessionToken, hasProjectAccess } from '../src/lib/auth';
+import { MY_PROJECT_IDS } from '../src/lib/mine';
 
 const DATABASE_URL = process.env['DATABASE_URL'] ?? 'postgres://fp:fp@localhost:5435/fingerprint';
 
@@ -90,6 +91,13 @@ describe('T12.3: Security Pass & IDOR Protection', () => {
 
     const userBAccessToA = await hasProjectAccess(userBId, projectAId);
     expect(userBAccessToA).toBe(false);
+  });
+
+  it('dashboard queries are limited to the caller\'s own projects', async () => {
+    const { rows } = await pool.query<{ id: string }>(MY_PROJECT_IDS, [userAId]);
+    const ids = rows.map((r) => r.id);
+    expect(ids).toContain(projectAId);
+    expect(ids).not.toContain(projectBId);
   });
 
   it('Session tokens correctly carry user identity and cannot be forged without secret', async () => {

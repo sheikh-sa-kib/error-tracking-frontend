@@ -5,7 +5,7 @@
 // Left: Numbered stack trace with error line highlight, breadcrumbs, tags, contexts.
 // Right: Grouping Explainer ("Why this grouped here"), 48px Glyph, affected users, actions.
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Glyph } from './Glyph';
 import { Heartbeat } from './Heartbeat';
 import type { IssueItem } from './IssueRow';
@@ -27,63 +27,49 @@ export function IssueDetailModal({
   // Parse grouping inputs
   const groupingInputs: any = (issue as any).grouping_inputs || {};
 
-  // Mock frames and breadcrumbs if not present in basic row
-  const frames = [
-    {
-      function: 'dispatchError',
-      filename: 'vendor/framework.min.js',
-      lineno: 124,
-      colno: 12,
-      inApp: false,
-    },
-    {
-      function: issue.culprit.split('(')[0] || 'renderComponent',
-      filename: issue.culprit.match(/\((.*?)\)/)?.[1] || 'src/components/Main.tsx',
-      lineno: 48,
-      colno: 16,
-      inApp: true,
-      context: [
-        { line: 46, code: '  const items = response.data.items;' },
-        { line: 47, code: '  if (!items) return null;' },
-        { line: 48, code: '  return items.map((item) => renderItem(item));', isError: true },
-        { line: 49, code: '}' },
-      ],
-    },
-  ];
+  // Everything below comes from the newest stored event of this issue
+  const [event, setEvent] = useState<any>(null);
+  useEffect(() => {
+    fetch(`/api/issues/${issue.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setEvent(d?.event ?? null))
+      .catch(() => setEvent(null));
+  }, [issue.id]);
 
-  const breadcrumbs = [
-    {
-      timestamp: '14:22:08.120',
-      category: 'navigation',
-      message: 'Navigated to /dashboard/products',
-      level: 'info',
-    },
-    {
-      timestamp: '14:22:12.440',
-      category: 'ui.click',
-      message: 'button#btn-refresh-grid clicked',
-      level: 'info',
-    },
-    {
-      timestamp: '14:22:12.890',
-      category: 'fetch',
-      message: 'GET /api/v1/products?limit=25 (status 200)',
-      level: 'info',
-    },
-    {
-      timestamp: '14:22:13.010',
-      category: 'error',
-      message: issue.title,
-      level: 'error',
-    },
-  ];
+  const frames: any[] = (event?.frames ?? [])
+    .map((f: any) => ({
+      function: f.function ?? '(anonymous)',
+      filename: f.filename ?? '(unknown file)',
+      lineno: f.lineno ?? 0,
+      colno: f.colno ?? 0,
+      inApp: f.inApp ?? f.in_app ?? true,
+      context: f.context?.map((c: any) => ({ line: c.lineno, code: c.line, isError: c.isCurrent })),
+    }))
+    .reverse();
+  const vendorCount = frames.filter((f) => !f.inApp).length;
+
+  const breadcrumbs: any[] = (event?.breadcrumbs ?? []).map((b: any) => ({
+    timestamp: b.timestamp ?? b.ts ?? '',
+    category: b.category ?? 'log',
+    message: b.message ?? '',
+    level: b.level ?? 'info',
+  }));
+
+  const tags: [string, string][] = event
+    ? [
+        ['environment', event.environment],
+        ['release', event.release ?? 'none'],
+        ...(event.request?.url ? [['url', event.request.url] as [string, string]] : []),
+        ...Object.entries(event.tags ?? {}).map(([k, v]) => [k, String(v)] as [string, string]),
+      ]
+    : [];
 
   return (
     <div
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(14, 20, 27, 0.85)',
+        backgroundColor: 'rgba(16, 12, 22, 0.85)',
         backdropFilter: 'blur(4px)',
         zIndex: 100,
         display: 'flex',
@@ -98,8 +84,8 @@ export function IssueDetailModal({
           width: '100%',
           maxWidth: '1200px',
           maxHeight: '90vh',
-          backgroundColor: '#131A24', // --color-case
-          border: '1px solid #35455A',
+          backgroundColor: '#17121F', // --color-case
+          border: '1px solid #453A5C',
           borderRadius: '8px',
           display: 'flex',
           flexDirection: 'column',
@@ -112,15 +98,15 @@ export function IssueDetailModal({
         <div
           style={{
             padding: '16px 20px',
-            borderBottom: '1px solid #2A3746',
+            borderBottom: '1px solid #2F2740',
             display: 'flex',
             alignItems: 'flex-start',
             justifyContent: 'space-between',
             gap: '16px',
-            backgroundColor: '#1B2430',
+            backgroundColor: '#1F1929',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', minWidth: 0, overflowWrap: 'anywhere' }}>
             <Glyph hash={issue.fingerprint} level={issue.level} size={32} />
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
@@ -129,11 +115,11 @@ export function IssueDetailModal({
                     fontSize: '11px',
                     fontWeight: 700,
                     textTransform: 'uppercase',
-                    backgroundColor: '#0E141B',
-                    border: '1px solid #35455A',
+                    backgroundColor: '#100C16',
+                    border: '1px solid #453A5C',
                     padding: '2px 6px',
                     borderRadius: '3px',
-                    color: '#E8EDF2',
+                    color: '#F3EFFA',
                   }}
                 >
                   {issue.level}
@@ -142,24 +128,24 @@ export function IssueDetailModal({
                   style={{
                     fontSize: '11px',
                     fontWeight: 600,
-                    color: issue.status === 'resolved' ? '#3FA98A' : '#E8EDF2',
+                    color: issue.status === 'resolved' ? '#4FCB9E' : '#F3EFFA',
                   }}
                 >
                   STATUS: {issue.status.toUpperCase()}
                 </span>
               </div>
-              <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#E8EDF2' }}>
+              <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#F3EFFA' }}>
                 {issue.title}
               </h2>
               <div
                 style={{
                   fontSize: '12px',
                   fontFamily: 'var(--font-mono)',
-                  color: '#9FB0C0',
+                  color: '#B5ABC9',
                   marginTop: '4px',
                 }}
               >
-                {issue.culprit} · {issue.first_release || 'web@1.4.2'} · first seen{' '}
+                {issue.culprit} · {issue.first_release || 'no release'} · first seen{' '}
                 {new Date(issue.first_seen).toLocaleDateString()}
               </div>
             </div>
@@ -169,10 +155,10 @@ export function IssueDetailModal({
             onClick={onClose}
             style={{
               padding: '6px 12px',
-              backgroundColor: '#0E141B',
-              border: '1px solid #35455A',
+              backgroundColor: '#100C16',
+              border: '1px solid #453A5C',
               borderRadius: '3px',
-              color: '#9FB0C0',
+              color: '#B5ABC9',
               fontSize: '13px',
             }}
           >
@@ -181,14 +167,14 @@ export function IssueDetailModal({
         </div>
 
         {/* Modal Body: Two Column Layout */}
-        <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+        <div className="detail-body" style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
           {/* Left Column (Trace & Details) */}
           <div
             style={{
               flex: 1,
               padding: '20px',
               overflowY: 'auto',
-              borderRight: '1px solid #2A3746',
+              borderRight: '1px solid #2F2740',
             }}
           >
             {/* Tabs */}
@@ -196,7 +182,7 @@ export function IssueDetailModal({
               style={{
                 display: 'flex',
                 gap: '8px',
-                borderBottom: '1px solid #2A3746',
+                borderBottom: '1px solid #2F2740',
                 paddingBottom: '12px',
                 marginBottom: '16px',
               }}
@@ -210,9 +196,9 @@ export function IssueDetailModal({
                     borderRadius: '3px',
                     fontSize: '13px',
                     fontWeight: activeTab === tab ? 600 : 400,
-                    color: activeTab === tab ? '#E8EDF2' : '#9FB0C0',
-                    backgroundColor: activeTab === tab ? '#222D3B' : 'transparent',
-                    border: activeTab === tab ? '1px solid #35455A' : '1px solid transparent',
+                    color: activeTab === tab ? '#F3EFFA' : '#B5ABC9',
+                    backgroundColor: activeTab === tab ? '#2A2237' : 'transparent',
+                    border: activeTab === tab ? '1px solid #453A5C' : '1px solid transparent',
                   }}
                 >
                   {tab === 'trace' ? 'Stack Trace' : tab === 'breadcrumbs' ? 'Breadcrumbs' : 'Tags'}
@@ -231,18 +217,18 @@ export function IssueDetailModal({
                     marginBottom: '12px',
                   }}
                 >
-                  <span style={{ fontSize: '13px', color: '#9FB0C0', fontWeight: 500 }}>
+                  <span style={{ fontSize: '13px', color: '#B5ABC9', fontWeight: 500 }}>
                     Exception Stack (innermost frame first)
                   </span>
                   <button
                     onClick={() => setShowVendorFrames(!showVendorFrames)}
                     style={{
                       fontSize: '11px',
-                      color: '#5B8CFF',
+                      color: '#A78BFA',
                       fontFamily: 'var(--font-mono)',
                     }}
                   >
-                    {showVendorFrames ? 'Hide vendor frames' : 'Show 1 vendor frame'}
+                    {vendorCount === 0 ? '' : showVendorFrames ? 'Hide vendor frames' : `Show ${vendorCount} vendor frame${vendorCount === 1 ? '' : 's'}`}
                   </button>
                 </div>
 
@@ -253,14 +239,15 @@ export function IssueDetailModal({
                     gap: '12px',
                   }}
                 >
+                  {frames.length === 0 && <span style={{ fontSize: '13px', color: '#877D9E' }}>No stack trace stored for this event.</span>}
                   {frames
                     .filter((f) => f.inApp || showVendorFrames)
                     .map((frame, idx) => (
                       <div
                         key={idx}
                         style={{
-                          backgroundColor: '#1B2430',
-                          border: '1px solid #2A3746',
+                          backgroundColor: '#1F1929',
+                          border: '1px solid #2F2740',
                           borderRadius: '4px',
                           overflow: 'hidden',
                         }}
@@ -269,7 +256,7 @@ export function IssueDetailModal({
                         <div
                           style={{
                             padding: '8px 12px',
-                            borderBottom: frame.context ? '1px solid #2A3746' : 'none',
+                            borderBottom: frame.context ? '1px solid #2F2740' : 'none',
                             fontSize: '12px',
                             display: 'flex',
                             alignItems: 'center',
@@ -279,25 +266,25 @@ export function IssueDetailModal({
                           <span
                             style={{
                               fontFamily: 'var(--font-mono)',
-                              color: '#64788C',
+                              color: '#877D9E',
                               fontWeight: 600,
                             }}
                           >
                             #{idx + 1}
                           </span>
-                          <span style={{ color: '#E8EDF2', fontWeight: 600 }}>
+                          <span style={{ color: '#F3EFFA', fontWeight: 600 }}>
                             {frame.filename}
                           </span>
-                          <span style={{ color: '#64788C' }}>in</span>
+                          <span style={{ color: '#877D9E' }}>in</span>
                           <span
                             style={{
-                              color: '#4EA3C7',
+                              color: '#67C7E8',
                               fontFamily: 'var(--font-mono)',
                             }}
                           >
                             {frame.function}
                           </span>
-                          <span style={{ color: '#64788C', marginLeft: 'auto' }}>
+                          <span style={{ color: '#877D9E', marginLeft: 'auto' }}>
                             line {frame.lineno}:{frame.colno}
                           </span>
                         </div>
@@ -306,28 +293,28 @@ export function IssueDetailModal({
                         {frame.context && (
                           <div
                             style={{
-                              backgroundColor: '#0E141B',
+                              backgroundColor: '#100C16',
                               padding: '8px 0',
                               fontFamily: 'var(--font-mono)',
                               fontSize: '12px',
                               lineHeight: 1.6,
                             }}
                           >
-                            {frame.context.map((lineObj) => (
+                            {frame.context.map((lineObj: any) => (
                               <div
                                 key={lineObj.line}
                                 style={{
                                   display: 'flex',
                                   alignItems: 'center',
                                   padding: '0 12px',
-                                  backgroundColor: lineObj.isError ? '#1B2430' : 'transparent',
-                                  borderLeft: lineObj.isError ? '2px solid #E2604A' : '2px solid transparent',
+                                  backgroundColor: lineObj.isError ? '#1F1929' : 'transparent',
+                                  borderLeft: lineObj.isError ? '2px solid #FF7A66' : '2px solid transparent',
                                 }}
                               >
                                 <span
                                   style={{
                                     width: '36px',
-                                    color: lineObj.isError ? '#E8EDF2' : '#64788C',
+                                    color: lineObj.isError ? '#F3EFFA' : '#877D9E',
                                     textAlign: 'right',
                                     marginRight: '12px',
                                   }}
@@ -336,7 +323,7 @@ export function IssueDetailModal({
                                 </span>
                                 <span
                                   style={{
-                                    color: lineObj.isError ? '#E8EDF2' : '#9FB0C0',
+                                    color: lineObj.isError ? '#F3EFFA' : '#B5ABC9',
                                     fontWeight: lineObj.isError ? 600 : 400,
                                   }}
                                 >
@@ -363,18 +350,18 @@ export function IssueDetailModal({
                       alignItems: 'center',
                       gap: '12px',
                       padding: '8px 12px',
-                      backgroundColor: '#1B2430',
-                      border: '1px solid #2A3746',
+                      backgroundColor: '#1F1929',
+                      border: '1px solid #2F2740',
                       borderRadius: '3px',
                       fontSize: '12px',
                       fontFamily: 'var(--font-mono)',
                     }}
                   >
-                    <span style={{ color: '#64788C' }}>{b.timestamp}</span>
+                    <span style={{ color: '#877D9E' }}>{b.timestamp}</span>
                     <span
                       style={{
-                        backgroundColor: '#0E141B',
-                        color: '#4EA3C7',
+                        backgroundColor: '#100C16',
+                        color: '#67C7E8',
                         padding: '1px 6px',
                         borderRadius: '2px',
                         fontSize: '11px',
@@ -382,7 +369,7 @@ export function IssueDetailModal({
                     >
                       {b.category}
                     </span>
-                    <span style={{ color: b.level === 'error' ? '#E2604A' : '#E8EDF2' }}>
+                    <span style={{ color: b.level === 'error' ? '#FF7A66' : '#F3EFFA' }}>
                       {b.message}
                     </span>
                   </div>
@@ -401,27 +388,20 @@ export function IssueDetailModal({
                   fontSize: '12px',
                 }}
               >
-                {[
-                  ['environment', 'production'],
-                  ['release', issue.last_release || 'web@1.4.2'],
-                  ['browser', 'Chrome 128.0.0'],
-                  ['os', 'macOS 15.0'],
-                  ['url', 'https://app.acme.com/dashboard'],
-                  ['handled', 'no'],
-                ].map(([k, v]) => (
+                {tags.map(([k, v]) => (
                   <div
                     key={k}
                     style={{
                       padding: '8px 12px',
-                      backgroundColor: '#1B2430',
-                      border: '1px solid #2A3746',
+                      backgroundColor: '#1F1929',
+                      border: '1px solid #2F2740',
                       borderRadius: '3px',
                     }}
                   >
-                    <span style={{ color: '#64788C', display: 'block', fontSize: '10px' }}>
+                    <span style={{ color: '#877D9E', display: 'block', fontSize: '10px' }}>
                       {k?.toUpperCase()}
                     </span>
-                    <span style={{ color: '#E8EDF2' }}>{v}</span>
+                    <span style={{ color: '#F3EFFA' }}>{v}</span>
                   </div>
                 ))}
               </div>
@@ -430,10 +410,11 @@ export function IssueDetailModal({
 
           {/* Right Column (Grouping Explainer & Actions) */}
           <div
+            className="detail-side"
             style={{
               width: '380px',
               padding: '20px',
-              backgroundColor: '#0E141B', // --color-well
+              backgroundColor: '#100C16', // --color-well
               overflowY: 'auto',
               display: 'flex',
               flexDirection: 'column',
@@ -447,8 +428,8 @@ export function IssueDetailModal({
                 style={{
                   flex: 1,
                   padding: '8px',
-                  backgroundColor: '#3FA98A',
-                  color: '#131A24',
+                  backgroundColor: '#4FCB9E',
+                  color: '#17121F',
                   fontWeight: 600,
                   fontSize: '13px',
                   borderRadius: '3px',
@@ -461,9 +442,9 @@ export function IssueDetailModal({
                 style={{
                   flex: 1,
                   padding: '8px',
-                  backgroundColor: '#222D3B',
-                  border: '1px solid #35455A',
-                  color: '#E8EDF2',
+                  backgroundColor: '#2A2237',
+                  border: '1px solid #453A5C',
+                  color: '#F3EFFA',
                   fontSize: '13px',
                   borderRadius: '3px',
                 }}
@@ -476,9 +457,9 @@ export function IssueDetailModal({
             <div
               style={{
                 padding: '12px',
-                backgroundColor: '#1B2430',
+                backgroundColor: '#1F1929',
                 borderRadius: '4px',
-                border: '1px solid #2A3746',
+                border: '1px solid #2F2740',
               }}
             >
               <div
@@ -487,7 +468,7 @@ export function IssueDetailModal({
                   justifyContent: 'space-between',
                   marginBottom: '8px',
                   fontSize: '11px',
-                  color: '#9FB0C0',
+                  color: '#B5ABC9',
                 }}
               >
                 <span>24-HOUR ACTIVITY</span>
@@ -500,15 +481,15 @@ export function IssueDetailModal({
             <div
               style={{
                 padding: '16px',
-                backgroundColor: '#1B2430',
-                border: '1px solid #2A3746',
+                backgroundColor: '#1F1929',
+                border: '1px solid #2F2740',
                 borderRadius: '4px',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '12px',
               }}
             >
-              <h3 style={{ fontSize: '12px', fontWeight: 600, color: '#9FB0C0', letterSpacing: '0.5px' }}>
+              <h3 style={{ fontSize: '12px', fontWeight: 600, color: '#B5ABC9', letterSpacing: '0.5px' }}>
                 WHY THIS GROUPED HERE
               </h3>
 
@@ -522,22 +503,22 @@ export function IssueDetailModal({
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#64788C' }}>strategy</span>
-                  <span style={{ color: '#E8EDF2' }}>
+                  <span style={{ color: '#877D9E' }}>strategy</span>
+                  <span style={{ color: '#F3EFFA' }}>
                     {groupingInputs.strategy || 'exception'}
                   </span>
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#64788C' }}>type</span>
-                  <span style={{ color: '#4EA3C7' }}>
-                    {groupingInputs.type || 'TypeError'}
+                  <span style={{ color: '#877D9E' }}>type</span>
+                  <span style={{ color: '#67C7E8' }}>
+                    {groupingInputs.type || 'unknown'}
                   </span>
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#64788C' }}>fingerprint</span>
-                  <span style={{ color: '#E8EDF2' }}>
+                  <span style={{ color: '#877D9E' }}>fingerprint</span>
+                  <span style={{ color: '#F3EFFA' }}>
                     {issue.fingerprint.slice(0, 12)}…
                   </span>
                 </div>
@@ -550,9 +531,9 @@ export function IssueDetailModal({
               <p
                 style={{
                   fontSize: '11px',
-                  color: '#9FB0C0',
+                  color: '#B5ABC9',
                   lineHeight: 1.5,
-                  borderTop: '1px solid #2A3746',
+                  borderTop: '1px solid #2F2740',
                   paddingTop: '8px',
                 }}
               >

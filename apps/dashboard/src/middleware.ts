@@ -4,7 +4,7 @@ import { jwtVerify } from 'jose';
 // Every page and API route requires a session (TechSpec §12). There used to be no sign-in at
 // all: most API routes were public, and /api/issues/:id skipped its IDOR check for anonymous
 // callers. Project-level access is still checked inside the routes that take a project.
-const PUBLIC_PATHS = new Set(['/sign-in', '/api/auth/login', '/api/auth/logout']);
+const PUBLIC_PATHS = new Set(['/sign-in', '/api/auth/login', '/api/auth/register', '/api/auth/logout', '/icon.svg']);
 // Artifact uploads authenticate CI by project key inside the route (session as fallback)
 const ARTIFACT_UPLOAD = /^\/api\/releases\/[^/]+\/artifacts$/;
 

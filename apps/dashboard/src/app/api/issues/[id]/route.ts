@@ -115,7 +115,13 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({ issue });
+    const latest = await pool.query(
+      `SELECT frames, breadcrumbs, tags, environment, release, request, symbolication_status, received_at
+         FROM events WHERE issue_id = $1 ORDER BY received_at DESC LIMIT 1`,
+      [issue.id]
+    );
+
+    return NextResponse.json({ issue, event: latest.rows[0] ?? null });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

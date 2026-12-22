@@ -1,18 +1,17 @@
 // ─── Release Artifact Upload Endpoint (T8.1, T8.6) ───
 // POST /api/releases/:release/artifacts
-// Multipart upload, ≤20MB, .map and .js only, sha256 hash, path traversal guard,
+// Multipart upload, ≤4MB, .map and .js only, sha256 hash, path traversal guard,
 // and automatic re-symbolication backfill for unresolved events.
 
 import { NextRequest, NextResponse } from 'next/server';
 import * as crypto from 'node:crypto';
-import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
 import { pool } from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, hasProjectAccess } from '@/lib/auth';
 
-const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
+const MAX_FILE_SIZE = 4 * 1024 * 1024; // serverless hosts cap request bodies at 4.5 MB
 
 let symbolicateQueue: Queue | null = null;
 
@@ -65,7 +64,7 @@ export async function POST(
         'SELECT id FROM projects WHERE slug = $1 LIMIT 1',
         [projectSlug]
       );
-      if (rows.length > 0 && rows[0]?.id) {
+      if (rows[0]?.id && (await hasProjectAccess(user.id, rows[0].id))) {
         projectId = rows[0].id;
       }
     }
@@ -88,7 +87,7 @@ export async function POST(
     // Size check
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
-        { error: `File exceeds maximum allowed size of 20MB (${file.size} bytes)` },
+        { error: `File exceeds maximum allowed size of 4MB (${file.size} bytes)` },
         { status: 413 }
       );
     }
@@ -112,15 +111,7 @@ export async function POST(
     const buffer = Buffer.from(arrayBuffer);
     const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
 
-    // 3. Write to disk
-    // Storage path: ./data/artifacts/<projectId>/<releaseVersion>/<sanitizedName>
-    const projectDirSlug = projectId.replace(/[^a-zA-Z0-9_-]/g, '');
-    const safeRelease = releaseVersion.replace(/[^a-zA-Z0-9._@-]/g, '_');
-    const storageDir = path.resolve(process.cwd(), 'data/artifacts', projectDirSlug, safeRelease);
-    await fs.mkdir(storageDir, { recursive: true });
-
-    const storagePath = path.join(storageDir, sanitizedName);
-    await fs.writeFile(storagePath, buffer);
+    // 3. The file itself is stored in the row: the dashboard and worker share no disk
 
     // 4. Upsert in Postgres
     // 4a. Ensure release row exists
@@ -139,15 +130,16 @@ export async function POST(
     // 4b. Upsert release_artifacts row
     const artifactUpsert = await pool.query<{ id: string }>(
       `INSERT INTO release_artifacts (
-         id, release_id, name, kind, sha256, byte_size, storage_path
+         id, release_id, name, kind, sha256, byte_size, storage_path, content
        )
-       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6)
+       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, 'db', $6)
        ON CONFLICT (release_id, name) DO UPDATE
          SET sha256 = EXCLUDED.sha256,
              byte_size = EXCLUDED.byte_size,
-             storage_path = EXCLUDED.storage_path
+             storage_path = EXCLUDED.storage_path,
+             content = EXCLUDED.content
        RETURNING id`,
-      [releaseId, sanitizedName, kind, sha256, buffer.byteLength, storagePath]
+      [releaseId, sanitizedName, kind, sha256, buffer.byteLength, buffer.toString('utf-8')]
     );
     const artifactId = artifactUpsert.rows[0]?.id;
 

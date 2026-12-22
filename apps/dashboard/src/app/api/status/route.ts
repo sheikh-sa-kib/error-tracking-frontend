@@ -2,10 +2,14 @@ import { NextResponse } from 'next/server';
 import { Queue } from 'bullmq';
 import { redis } from '@/lib/redis';
 import { pool } from '@/lib/db';
+import { getCurrentUser } from '@/lib/auth';
+import { MY_PROJECT_IDS } from '@/lib/mine';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   try {
     // 1. Connect queues
     const eventsQueue = new Queue('events', { connection: redis });
@@ -72,29 +76,29 @@ export async function GET() {
     };
 
     const getLagColor = (sec: number) => {
-      if (sec < 5) return '#3FA98A'; // --health-ok
-      if (sec <= 60) return '#D9A23A'; // --health-behind
-      return '#E2604A'; // --health-down
+      if (sec < 5) return '#4FCB9E'; // --health-ok
+      if (sec <= 60) return '#EDB54A'; // --health-behind
+      return '#FF7A66'; // --health-down
     };
 
     const getLagWord = (sec: number, tier: number) => {
       if (sec < 5) return 'Keeping up';
       if (sec <= 60) return `Behind by ${sec} seconds`;
-      return `Behind by ${Math.floor(sec / 60)} minutes — sampling at tier ${tier}`;
+      return `Behind by ${Math.floor(sec / 60)} minutes, sampling at tier ${tier}`;
     };
 
     // 2. Sampling tier determination
     let samplingTier = 0;
-    let samplingLabel = 'Tier 0 — accepting everything';
+    let samplingLabel = 'Tier 0: accepting everything';
     if (eventsWaiting >= 50000) {
       samplingTier = 3;
-      samplingLabel = 'Tier 3 — survival mode (fatal only)';
+      samplingLabel = 'Tier 3: survival mode (fatal only)';
     } else if (eventsWaiting >= 20000) {
       samplingTier = 2;
-      samplingLabel = 'Tier 2 — drop 90% non-fatal';
+      samplingLabel = 'Tier 2: drop 90% non-fatal';
     } else if (eventsWaiting >= 5000) {
       samplingTier = 1;
-      samplingLabel = 'Tier 1 — drop 50% non-fatal';
+      samplingLabel = 'Tier 1: drop 50% non-fatal';
     }
 
     const eventsStatusWord = getLagWord(eventsLagSec, samplingTier);
@@ -133,7 +137,8 @@ export async function GET() {
     // 4. Dead letter & overflow counts from Postgres
     const [dlqRes, overflowRes] = await Promise.all([
       pool.query<{ count: string }>(
-        'SELECT count(*) AS count FROM dead_letter WHERE replayed_at IS NULL'
+        `SELECT count(*) AS count FROM dead_letter WHERE replayed_at IS NULL AND payload->>'projectId' IN (${MY_PROJECT_IDS})`,
+        [user.id]
       ),
       pool.query<{ count: string }>('SELECT count(*) AS count FROM events_overflow'),
     ]);
