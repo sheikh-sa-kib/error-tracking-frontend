@@ -21,6 +21,8 @@ export default function RootLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
       <body>
+        {/* Wakes the free Render backend early; it sleeps after 15 idle minutes. */}
+        <img src="https://error-tracking-backend-guca.onrender.com/healthz" alt="" hidden />
         <main>{children}</main>
       </body>
     </html>
