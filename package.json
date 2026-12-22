@@ -1,0 +1,45 @@
+{
+  "name": "fingerprint",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Error Tracking SDK & Platform \u2014 catch every crash, group duplicates, send one alert",
+  "workspaces": [
+    "apps/dashboard"
+  ],
+  "scripts": {
+    "up": "docker compose up -d",
+    "down": "docker compose down",
+    "reset": "docker compose down -v && docker compose up -d && npm run migrate && npm run seed",
+    "dev": "npm -w apps/dashboard run dev",
+    "migrate": "tsx apps/worker/src/db/migrate.ts",
+    "migrate:down": "tsx apps/worker/src/db/migrate.ts down",
+    "seed": "tsx apps/worker/src/db/seed.ts",
+    "test": "vitest run",
+    "verify:integrity": "tsx apps/worker/src/db/verify-integrity.ts",
+    "typecheck": "tsc --noEmit -p apps/dashboard",
+    "lint": "eslint . --ext .ts,.tsx",
+    "verify": "npm run typecheck && npm run test && npm run verify:integrity",
+    "build": "npm -w apps/dashboard run build"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.70.0",
+    "@typescript-eslint/parser": "^8.70.0",
+    "concurrently": "^9.1.0",
+    "eslint": "^8.57.1",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0",
+    "argon2": "^0.41.1",
+    "pg": "^8.13.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.27.7": true,
+    "argon2@0.41.1": true,
+    "msgpackr-extract@3.0.4": true
+  }
+}
