@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { InstrumentStrip } from '@/components/InstrumentStrip';
 
 export const metadata: Metadata = {
-  title: 'Fingerprint — Error Tracking Platform',
+  title: 'Fingerprint | Error Tracking Platform',
   description: 'Catch every crash, group duplicates, send one alert.',
   icons: {
     icon: '/favicon.ico',
