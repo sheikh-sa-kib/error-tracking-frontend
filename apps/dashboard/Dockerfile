@@ -5,7 +5,6 @@ COPY package.json package-lock.json ./
 COPY apps/dashboard/package.json apps/dashboard/
 RUN npm ci -w apps/dashboard --include-workspace-root --no-audit --no-fund
 COPY tsconfig.json ./
-COPY packages packages
 COPY apps/dashboard apps/dashboard
 ENV NEXT_TELEMETRY_DISABLED=1
 # JWT_SECRET is read at module load; a build-only dummy lets `next build` evaluate routes.
